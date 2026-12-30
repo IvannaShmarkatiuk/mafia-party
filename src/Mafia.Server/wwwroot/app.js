@@ -10,7 +10,7 @@ let stage = "";         // changes when the game moves on; resets the local choi
 let local = {};
 let form = { page: "login", name: "", code: new URLSearchParams(location.search).get("room") ?? "" };
 
-// ---------- Connection ----------
+// Connection 
 
 const connection = new signalR.HubConnectionBuilder().withUrl("/game").withAutomaticReconnect().build();
 
@@ -250,7 +250,7 @@ const notebook = () => state.game.checks.length > 0 && h("p", { className: "note
 
 function votingScreen() {
   if (!me().isAlive) return phaseScreen("Day", message("You're dead. You can watch the game unfold."));
-  const targets = state.game.players.filter(player => player.isAlive && player.id !== state.you);
+  const targets = state.game.players.filter(player => player.isAlive && player.id !== state.you && player.id !== state.game.alibiId);
   const vote = target => { set({ vote: target }); send("Vote", target); };
   return phaseScreen("Day", message("Choose the player you want to kick out in the vote"),
     playerGrid(targets, vote, local.vote),

@@ -263,4 +263,36 @@ public class GameTests
     [Fact]
     public void Deck_rejects_more_roles_than_players() =>
         Assert.Throws<GameRuleException>(() => RoleDeck.Build(5, new GameSettings()));
+
+    [Fact]
+    public void Courtesan_cannot_block_the_same_player_twice_in_a_row()
+    {
+        var game = Night();
+        game.Act("courtesan", ActionKind.Block, "killer");
+        SkipTo(game, Phase.Night);
+        Assert.Throws<GameRuleException>(() => game.Act("courtesan", ActionKind.Block, "killer"));
+        game.Act("courtesan", ActionKind.Block, "mafia");
+    }
+
+    [Fact]
+    public void Players_with_alibis_cannot_be_voted_out()
+    {
+        var game = Night();
+        game.Act("courtesan", ActionKind.Block, "mafia");
+        SkipTo(game, Phase.Voting);
+        Assert.Throws<GameRuleException>(() => game.Vote("town1", "mafia"));
+        game.Vote("town1", "killer");
+    }
+
+    [Fact]
+    public void Courtesan_is_killed_and_chosen_player_dies_with_her()
+    {
+        var game = Night();
+        game.Act("courtesan", ActionKind.Block, "town1");
+        game.Act("killer", ActionKind.Kill, "courtesan");
+        SkipTo(game, Phase.Morning);
+        Assert.False(IsAlive(game, "courtesan"));
+        Assert.False(IsAlive(game, "town1"));
+    }
+
 }

@@ -19,7 +19,8 @@ public static class Bot
         var kind = view.MyActions[0];
         if (kind == ActionKind.Heal)
             return new NightAction(kind, Pick([.. Alive(view).Where(id => id != view.LastHealed)], random));
-
+        if (kind == ActionKind.Block)
+            return new NightAction(kind, Pick([.. Others(view, me).Where(id => id != view.AlibiId)], random));
         // Mafia bots support a teammate who has already chosen.
         if (view.MafiaChoices.Count > 0) return new NightAction(kind, view.MafiaChoices.Values.First());
         return new NightAction(kind, Pick(Others(view, me), random));
@@ -28,8 +29,8 @@ public static class Bot
     /// <summary>Bots mostly vote for one of today's suspects, otherwise their votes would always be scattered.</summary>
     public static string ChooseVote(GameView view, string me, IReadOnlyList<string> suspects, Random random)
     {
-        if (KnownMafia(view) is { } found) return found;
-        var others = Others(view, me);
+        if (KnownMafia(view) is { } found && found != view.AlibiId) return found;
+        var others = Others(view, me).Where(id => id != view.AlibiId).ToList();
         var candidates = others.Intersect(suspects).ToList();
         return Pick(candidates.Count > 0 ? candidates : others, random);
     }

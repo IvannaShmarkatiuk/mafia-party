@@ -24,9 +24,9 @@ I often play Mafia with a big group of friends, and with that many people the ho
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
-    dotnet run --project src/Mafia.Server --urls http://0.0.0.0:5080
+    dotnet run --project src/Mafia.Server --urls http://0.0.0.0:5090
 
-Open http://localhost:5080, create a room and add bots. Phones on the same Wi-Fi can join at `http://<your computer's IP>:5080`.
+Open http://localhost:5090, create a room and add bots. Phones on the same Wi-Fi can join at `http://<your computer's IP>:5080`.
 
     dotnet test                                # unit tests
     dotnet run --project src/Mafia.Simulator   # thousands of bot games: looks for crashes and checks the balance
@@ -54,3 +54,6 @@ I designed the whole mobile version myself in Figma. I generated the character a
 
 Font: [Savate](https://github.com/maxesnee/savate), SIL Open Font License.
 
+## 
+
+Better design for desktop is coming soon..

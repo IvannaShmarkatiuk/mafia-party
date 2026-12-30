@@ -47,6 +47,7 @@ public sealed record GameView(
     bool HasActed,
     string? LastHealed,
     IReadOnlyList<SheriffCheck> Checks,
+    string? AlibiId,
     IReadOnlyDictionary<string, string> MafiaChoices);
 
 public enum Outcome { Killed, SavedByDoctor, Immortal, Blocked, Overruled, IsMafia, NotMafia, Done }

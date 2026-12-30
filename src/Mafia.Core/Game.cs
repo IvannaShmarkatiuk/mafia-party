@@ -19,6 +19,7 @@ public sealed class Game
     private List<string> _killedLastNight = [];
     private string? _votedOut;
     private string? _lastHealed;
+    private string? _alibi;
 
     public Phase Phase { get; private set; } = Phase.RoleReveal;
     public int Round { get; private set; } = 1;
@@ -66,6 +67,8 @@ public sealed class Game
         if (kind == ActionKind.Heal && targetId == _lastHealed)
             throw new GameRuleException("You already healed this player last night, try again");
 
+        if (kind == ActionKind.Block && targetId == _alibi)
+            throw new GameRuleException("You already visited this player previous night, try again.");    
         _nightActions[playerId] = new NightAction(kind, targetId);
         if (!_order.Any(IsAwaited)) ResolveNight();
     }
@@ -84,6 +87,7 @@ public sealed class Game
         RequireAlive(playerId);
         if (targetId is not null) RequireAlive(targetId);
         if (playerId == targetId) throw new GameRuleException("You cannot vote against yourself.");
+        if (targetId is not null && targetId == _alibi) throw new GameRuleException("This player has an alibi today.");
 
         _votes[playerId] = targetId;
         if (!_order.Any(IsAwaited)) ResolveVoting();
@@ -118,6 +122,7 @@ public sealed class Game
             Phase == Phase.Night ? _nightActions.ContainsKey(me.Id) : _votes.ContainsKey(me.Id),
             me.Role == Role.Doctor ? _lastHealed : null,
             me.Role == Role.Sheriff ? [.. _checks] : [],
+            _alibi,
             me.IsMafia ? _nightActions.Where(a => _players[a.Key].IsMafia).ToDictionary(a => a.Key, a => a.Value.TargetId) : new());
     }
 
@@ -160,6 +165,13 @@ public sealed class Game
             _checks.Add(new SheriffCheck(Round, sheriff.TargetId, _players[sheriff.TargetId].Role == Role.Mafia));
 
         if (healed is not null) killed.Remove(healed);
+        if (blocked is not null)
+        {
+        var courtesan = _players.Values.First(p => p.Role == Role.Courtesan).Id;
+        if (killed.Contains(courtesan)) killed.Add(blocked);
+        else killed.Remove(blocked);
+        }
+        _alibi = blocked;
         foreach (var (actor, action) in _nightActions)
             _nights.Add(new NightEvent(Round, actor, action.Kind, action.TargetId, OutcomeOf(actor, action, blocked, healed, mafiaTarget)));
         foreach (var id in killed) _players[id].IsAlive = false;
@@ -191,7 +203,7 @@ public sealed class Game
         // A different player starts every day.
         var shift = (Round - 1) % _order.Count;
         foreach (var id in _order.Skip(shift).Concat(_order.Take(shift)))
-            if (_players[id].IsAlive) _speakers.Enqueue(id);
+            if (_players[id].IsAlive && id != _alibi) _speakers.Enqueue(id);
         Phase = Phase.Discussion;
     }
 
