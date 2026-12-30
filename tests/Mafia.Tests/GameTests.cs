@@ -116,7 +116,7 @@ public class GameTests
         SkipTo(game, Phase.Night);
         game.Act("sheriff", ActionKind.Check, "godfather");
         game.Advance();
-
+    
         var checks = game.ViewFor("sheriff").Checks;
         Assert.True(checks[0].IsMafia);
         Assert.False(checks[1].IsMafia);
@@ -196,7 +196,7 @@ public class GameTests
         }
         Assert.Equal(9, speakers.Distinct().Count());
         Assert.Equal(9, speakers.Count);
-        Assert.False(speakers.Contains("mafia"));
+        Assert.DoesNotContain("mafia", speakers);
     }
 
     [Fact]

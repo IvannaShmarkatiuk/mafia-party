@@ -45,7 +45,7 @@ public class RoomTests
         Assert.All(Host(room).Players, p => Assert.True(p.Role is not null));
         Assert.Null(View(room, "c1").Host);
         Assert.Equal(1, View(room, "c1").Game!.Players.Count(p => p.Role is not null && p.Id == View(room, "c1").You));
-        Assert.False(Host(room).Players.Any(p => p.Id == View(room, "host").You));
+        Assert.DoesNotContain(Host(room).Players, p => p.Id == View(room, "host").You);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class RoomTests
         var room = Create();
         var (id, token) = room.Join("Ivanna", "c1");
         room.Disconnect("c1");
-        Assert.Equal(1, room.Snapshots().Count);
+        Assert.Single(room.Snapshots());
         Assert.Equal(id, room.Resume(token, "c2"));
         Assert.Equal(id, View(room, "c2").You);
         Assert.Throws<GameRuleException>(() => room.Resume("wrong", "c3"));
