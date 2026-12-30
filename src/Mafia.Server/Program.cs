@@ -14,6 +14,10 @@ builder.Services
 
 var app = builder.Build();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Browsers must ask whether a file has changed. Otherwise an old page talks to a new server after a deploy.
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache"
+});
 app.MapHub<GameHub>("/game");
 app.Run();
