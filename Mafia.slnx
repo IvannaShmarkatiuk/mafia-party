@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Mafia.Core/Mafia.Core.csproj" />
+  <Project Path="src/Mafia.Server/Mafia.Server.csproj" />
+  <Project Path="src/Mafia.Simulator/Mafia.Simulator.csproj" />
+  <Project Path="tests/Mafia.Tests/Mafia.Tests.csproj" />
+</Solution>
