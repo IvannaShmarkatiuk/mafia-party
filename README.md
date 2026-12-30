@@ -1,4 +1,4 @@
-# Mafia
+# mafia-party
 
 A web app that helps you play Mafia with friends in the same room.
 
@@ -46,7 +46,7 @@ Open http://localhost:5080, create a room and add bots. Phones on the same Wi-Fi
 
 ## Design and AI
 
-I designed the whole mobile version myself in Figma. I generated the character art with several AI models and mostly chose the Gemini Pro versions. Claude analysed my Figma design and generated the main architecture and code, which I then edited.
+I designed the whole mobile version myself in Figma. I generated the character art with several AI models and mostly chose the Gemini Pro versions. Claude analysed my Figma design and generated the main architecture and code, which I then edited(see it in commits).
 
 Font: [Savate](https://github.com/maxesnee/savate), SIL Open Font License.
-# mafia-party
+
