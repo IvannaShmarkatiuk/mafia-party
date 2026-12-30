@@ -1,6 +1,6 @@
 // The host's screen: all roles, everything that happens at night, and the controls of the game.
-import { roles, winnerTexts } from "./roles.js";
-import { h, button, logo, showToast } from "./ui.js";
+import { roles, winnerTexts } from "./roles.js?v=2";
+import { h, button, logo, showToast } from "./ui.js?v=2";
 
 const verbs = { Kill: "kills", Check: "checks", Heal: "heals", Block: "visits" };
 const outcomes = {

@@ -1,6 +1,6 @@
-import { roles, nightTexts, winnerTexts } from "./roles.js";
-import { h, button, logo, message, phaseScreen, icon, showToast } from "./ui.js";
-import { hostScreen } from "./host.js";
+import { roles, nightTexts, winnerTexts } from "./roles.js?v=2";
+import { h, button, logo, message, phaseScreen, icon, showToast } from "./ui.js?v=2";
+import { hostScreen } from "./host.js?v=2";
 
 const screen = document.getElementById("screen");
 
