@@ -124,6 +124,15 @@ public sealed class Game
         }
     }
 
+    /// <summary>The host ends the game early. Nobody wins, and all roles are revealed.</summary>
+    public void Stop()
+    {
+        if (Phase == Phase.Finished) throw new GameRuleException("The game is already over.");
+        _nightActions.Clear();
+        _votes.Clear();
+        Finish(Winner.None);
+    }
+
     /// <summary>The only game state that may be sent to a player. Hidden roles never leave the server.</summary>
     public GameView ViewFor(string viewerId)
     {

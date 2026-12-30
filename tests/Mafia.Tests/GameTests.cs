@@ -326,6 +326,19 @@ public class GameTests
     }
 
     [Fact]
+    public void Host_can_end_the_game_at_any_moment()
+    {
+        var game = Night();
+        game.Act("mafia", ActionKind.Kill, "town1");
+        game.Stop();
+        Assert.Equal(Phase.Finished, game.Phase);
+        Assert.Equal(Winner.None, game.Winner);
+        Assert.True(IsAlive(game, "town1"));
+        Assert.All(game.ViewFor("town1").Players, p => Assert.NotNull(p.Role));
+        Assert.Throws<GameRuleException>(() => game.Stop());
+    }
+
+    [Fact]
     public void Deck_rejects_more_roles_than_players() =>
         Assert.Throws<GameRuleException>(() => RoleDeck.Build(5, new GameSettings()));
 

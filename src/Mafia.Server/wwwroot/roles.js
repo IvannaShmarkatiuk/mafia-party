@@ -21,6 +21,7 @@ export const nightTexts = {
 };
 
 export const winnerTexts = {
+  None: "The game is over",
   Town: "The town wins!",
   Mafia: "The mafia wins!",
   SerialKiller: "The serial killer wins!",

@@ -12,7 +12,9 @@ let form = { page: "login", name: "", code: new URLSearchParams(location.search)
 
 // Connection 
 
-const connection = new signalR.HubConnectionBuilder().withUrl("/game").withAutomaticReconnect().build();
+const connection = new signalR.HubConnectionBuilder().withUrl("/game")
+  .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 2000 }) // never give up: phones get locked during the night
+  .build();
 
 connection.on("state", view => {
   if (state && state.code === view.code && view.version < state.version) return;
@@ -24,7 +26,7 @@ connection.on("state", view => {
   render();
 });
 connection.onreconnected(resume);
-connection.onclose(() => showToast("Connection lost. Reload the page to come back."));
+connection.onreconnecting(() => showToast("Reconnecting..."));
 
 async function call(method, ...args) {
   try {
@@ -277,7 +279,7 @@ function finishedScreen() {
   const game = state.game;
   return [
     h("h1", { style: "font-size:48px;line-height:1.1;margin-top:40px" }, winnerTexts[game.winner]),
-    h("p", { className: "note", style: "margin:20px 0 40px" }, game.votedOut
+    h("p", { className: "note", style: "margin:20px 0 40px" }, game.winner === "None" ? "The host ended it early" : game.votedOut
       ? `${nameOf(game.votedOut)} was kicked out in the vote`
       : game.killedLastNight.length > 0 ? `Killed in the last night: ${game.killedLastNight.map(nameOf).join(", ")}` : ""),
     h("ul", { className: "results" }, game.players.map(player => h("li", { className: player.isAlive ? "" : "dead" },

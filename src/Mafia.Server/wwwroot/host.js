@@ -54,7 +54,7 @@ function gamePanel(state, game, name, send) {
       !state.timerRunning && button("Skip", "link", () => send("Next", game.phase, game.speakerId))],
     Voting: () => [`Voting ${game.round}`, waiting, next("End the vote")],
     Evening: () => [`Evening ${game.round}`, game.votedOut ? `Kicked out: ${name(game.votedOut)}` : "The vote is tied, no one is exiled", next("Start the night")],
-    Finished: () => [winnerTexts[game.winner], game.votedOut ? `Kicked out: ${name(game.votedOut)}`
+    Finished: () => [winnerTexts[game.winner], game.winner === "None" ? "You ended it early" : game.votedOut ? `Kicked out: ${name(game.votedOut)}`
       : game.killedLastNight.length > 0 && `Killed: ${names(game.killedLastNight)}`, button("Play again", "primary small", () => send("PlayAgain"))],
   };
   const [title, note, ...controls] = steps[game.phase]();
@@ -68,6 +68,9 @@ function gamePanel(state, game, name, send) {
         h("span", {}, roles[player.role].name));
     })),
     history(game, name),
+    game.phase !== "Finished" && button("End the game", "link push", () => {
+      if (confirm("End the game for everyone? All roles will be revealed.")) send("StopGame");
+    }),
   ];
 }
 

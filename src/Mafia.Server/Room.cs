@@ -164,6 +164,8 @@ public sealed class Room(string code, GameSettings settings, TimeProvider clock,
         _speechStarted ??= clock.GetUtcNow();
     });
 
+    public void StopGame() => Play(game => game.Stop());
+
     public void PlayAgain()
     {
         lock (_lock)

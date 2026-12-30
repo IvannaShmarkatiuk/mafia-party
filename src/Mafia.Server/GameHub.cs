@@ -56,6 +56,7 @@ public sealed class GameHub(RoomRegistry rooms, RoomNotifier notifier) : Hub
     public Task Start() => AsHost(room => room.Start());
     public Task Next(Phase phase, string? turn) => AsHost(room => room.Next(phase, turn));
     public Task StartSpeech() => AsHost(room => room.StartSpeech());
+    public Task StopGame() => AsHost(room => room.StopGame());
     public Task PlayAgain() => AsHost(room => room.PlayAgain());
 
     public Task Ready() => AsPlayer((room, me) => room.Ready(me));
