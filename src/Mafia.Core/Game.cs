@@ -8,7 +8,12 @@ namespace Mafia.Core;
 /// </summary>
 public sealed class Game
 {
+    /// <summary>The order in which the host wakes the roles. The Godfather wakes up together with the mafia.</summary>
+    private static readonly Role[] WakeOrder = [Role.Mafia, Role.Sheriff, Role.Courtesan, Role.Doctor, Role.SerialKiller];
+
     private readonly Dictionary<string, Player> _players;
+    private readonly List<Role> _wakeOrder;
+    private int _wakeStep;
     private readonly List<string> _order;
     private readonly Dictionary<string, NightAction> _nightActions = [];
     private readonly Dictionary<string, string?> _votes = [];
@@ -25,6 +30,10 @@ public sealed class Game
     public int Round { get; private set; } = 1;
     public Winner Winner { get; private set; }
     public string? SpeakerId => Phase == Phase.Discussion ? _speakers.Peek() : null;
+    /// <summary>Whom the host has woken up. The role is called even when its player is dead, so that nobody finds out.</summary>
+    public Role? AwakeRole => Phase == Phase.Night ? _wakeOrder[_wakeStep] : null;
+    /// <summary>Whose turn it is now: the speaker by day, the awake role at night.</summary>
+    public string? Turn => SpeakerId ?? AwakeRole?.ToString();
     public IReadOnlyCollection<Player> Players => _players.Values;
 
     public Game(IEnumerable<Player> players)
@@ -39,6 +48,8 @@ public sealed class Game
         if (mafia * 2 >= _players.Count) throw new GameRuleException("Mafia must be a minority.");
         if (_players.Values.Where(p => p.Role is not (Role.Townsfolk or Role.Mafia)).GroupBy(p => p.Role).Any(g => g.Count() > 1))
             throw new GameRuleException("Special roles must be unique.");
+
+        _wakeOrder = [.. WakeOrder.Where(role => role == Role.Mafia || _players.Values.Any(p => p.Role == role))];
     }
 
     /// <summary>Deals the given roles to the players at random.</summary>
@@ -51,7 +62,7 @@ public sealed class Game
         return new Game(playerIds.Select((id, i) => new Player(id, deck[i])));
     }
 
-    /// <summary>Submits or changes a night action. The night ends when everyone who can act has acted.</summary>
+    /// <summary>Submits or changes a night action. Only the role that the host has woken up can act.</summary>
     public void Act(string playerId, ActionKind kind, string targetId)
     {
         RequirePhase(Phase.Night);
@@ -60,6 +71,10 @@ public sealed class Game
 
         if (!player.NightActions.Contains(kind))
             throw new GameRuleException("Your role cannot do this at night.");
+        if (!IsAwake(player))
+            throw new GameRuleException("The host has not called you. Close your eyes!");
+        if (_nightActions.TryGetValue(playerId, out var done) && done.Kind == ActionKind.Check)
+            throw new GameRuleException("You have already checked a player tonight.");
         if (player == target && kind != ActionKind.Heal)
             throw new GameRuleException("You cannot choose yourself.");
         if (player.IsMafia && target.IsMafia)
@@ -70,7 +85,9 @@ public sealed class Game
         if (kind == ActionKind.Block && targetId == _alibi)
             throw new GameRuleException("You already visited this player previous night, try again.");    
         _nightActions[playerId] = new NightAction(kind, targetId);
-        if (!_order.Any(IsAwaited)) ResolveNight();
+        if (kind == ActionKind.Check)
+            // The sheriff learns the answer at once. The Godfather looks innocent to him.
+            _checks.Add(new SheriffCheck(Round, targetId, target.Role == Role.Mafia));
     }
 
     public void EndSpeech(string playerId)
@@ -98,12 +115,12 @@ public sealed class Game
     {
         switch (Phase)
         {
-            case Phase.RoleReveal: Phase = Phase.Night; break;
-            case Phase.Night: ResolveNight(); break;
+            case Phase.RoleReveal: StartNight(); break;
+            case Phase.Night: WakeNext(); break;
             case Phase.Morning: StartDiscussion(); break;
             case Phase.Discussion: NextSpeaker(); break;
             case Phase.Voting: ResolveVoting(); break;
-            case Phase.Evening: Round++; Phase = Phase.Night; break;
+            case Phase.Evening: Round++; StartNight(); break;
         }
     }
 
@@ -118,7 +135,7 @@ public sealed class Game
             SpeakerId,
             [.. _killedLastNight],
             _votedOut,
-            me.IsAlive ? me.NightActions : [],
+            IsAwake(me) ? me.NightActions : [],
             Phase == Phase.Night ? _nightActions.ContainsKey(me.Id) : _votes.ContainsKey(me.Id),
             me.Role == Role.Doctor ? _lastHealed : null,
             me.Role == Role.Sheriff ? [.. _checks] : [],
@@ -129,7 +146,7 @@ public sealed class Game
     public HostView ViewForHost() => new(
         Phase, Round, Winner,
         [.. _order.Select(id => _players[id]).Select(p => new PlayerView(p.Id, p.IsAlive, p.Role))],
-        SpeakerId, [.. _killedLastNight], _votedOut,
+        SpeakerId, AwakeRole, [.. _wakeOrder], [.. _killedLastNight], _votedOut,
         new Dictionary<string, NightAction>(_nightActions),
         new Dictionary<string, string?>(_votes),
         [.. _order.Where(IsAwaited)],
@@ -137,17 +154,32 @@ public sealed class Game
 
     private bool IsAwaited(string id) => _players[id].IsAlive && Phase switch
     {
-        Phase.Night => _players[id].NightActions.Count > 0 && !_nightActions.ContainsKey(id),
+        Phase.Night => IsAwake(_players[id]) && !_nightActions.ContainsKey(id),
         Phase.Voting => !_votes.ContainsKey(id),
         _ => false
     };
 
+    private bool IsAwake(Player player) =>
+        player.IsAlive && AwakeRole is { } role && (role == Role.Mafia ? player.IsMafia : player.Role == role);
+
     private bool CanSee(Player viewer, Player other) =>
         viewer == other || Phase == Phase.Finished || (viewer.IsMafia && other.IsMafia);
 
+    private void StartNight()
+    {
+        _wakeStep = 0;
+        Phase = Phase.Night;
+    }
+
+    private void WakeNext()
+    {
+        if (_wakeStep < _wakeOrder.Count - 1) _wakeStep++;
+        else ResolveNight();
+    }
+
     private void ResolveNight()
     {
-        // The courtesan goes first: whoever she visits does nothing this night.
+        // Whoever the courtesan visits does nothing this night. Only the sheriff's check still works.
         var blocked = TargetOf(Role.Courtesan, null);
         var healed = TargetOf(Role.Doctor, blocked);
 
@@ -160,21 +192,19 @@ public sealed class Game
 
         var sheriff = ActionOf(Role.Sheriff, blocked);
         if (sheriff is { Kind: ActionKind.Kill }) killed.Add(sheriff.TargetId);
-        if (sheriff is { Kind: ActionKind.Check })
-            // The Godfather looks innocent to the sheriff.
-            _checks.Add(new SheriffCheck(Round, sheriff.TargetId, _players[sheriff.TargetId].Role == Role.Mafia));
 
         if (healed is not null) killed.Remove(healed);
         if (blocked is not null)
         {
-        var courtesan = _players.Values.First(p => p.Role == Role.Courtesan).Id;
-        if (killed.Contains(courtesan)) killed.Add(blocked);
-        else killed.Remove(blocked);
+            // Her guest survives the night, but if she is killed, he dies with her.
+            var courtesan = _players.Values.First(p => p.Role == Role.Courtesan).Id;
+            if (killed.Contains(courtesan)) killed.Add(blocked);
+            else killed.Remove(blocked);
         }
         _alibi = blocked;
+        foreach (var id in killed) _players[id].IsAlive = false;
         foreach (var (actor, action) in _nightActions)
             _nights.Add(new NightEvent(Round, actor, action.Kind, action.TargetId, OutcomeOf(actor, action, blocked, healed, mafiaTarget)));
-        foreach (var id in killed) _players[id].IsAlive = false;
 
         _lastHealed = healed;
         _killedLastNight = [.. killed];
@@ -186,16 +216,17 @@ public sealed class Game
 
     private Outcome OutcomeOf(string actor, NightAction action, string? blocked, string? healed, string? mafiaTarget)
     {
-        if (actor == blocked) return Outcome.Blocked;
         if (action.Kind == ActionKind.Check)
             return _players[action.TargetId].Role == Role.Mafia ? Outcome.IsMafia : Outcome.NotMafia;
+        if (actor == blocked) return Outcome.Blocked;
         if (action.Kind != ActionKind.Kill) return Outcome.Done;
         if (_players[actor].IsMafia)
         {
             if (action.TargetId != mafiaTarget) return Outcome.Overruled;
             if (_players[action.TargetId].Role == Role.Immortal) return Outcome.Immortal;
         }
-        return action.TargetId == healed ? Outcome.SavedByDoctor : Outcome.Killed;
+        if (!_players[action.TargetId].IsAlive) return Outcome.Killed;
+        return action.TargetId == healed ? Outcome.SavedByDoctor : Outcome.SavedByCourtesan;
     }
 
     private void StartDiscussion()

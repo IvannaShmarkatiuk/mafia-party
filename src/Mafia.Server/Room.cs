@@ -153,9 +153,9 @@ public sealed class Room(string code, GameSettings settings, TimeProvider clock,
     /// Moves the game to the next step. The host says which step they are looking at, so a double tap
     /// or a tap in the moment when the game moves on by itself does not skip anything.
     /// </summary>
-    public void Next(Phase phase, string? speakerId) => Play(game =>
+    public void Next(Phase phase, string? turn) => Play(game =>
     {
-        if (game.Phase == phase && game.SpeakerId == speakerId) game.Advance();
+        if (game.Phase == phase && game.Turn == turn) game.Advance();
     });
 
     public void StartSpeech() => Play(game =>
@@ -287,7 +287,7 @@ public sealed class Room(string code, GameSettings settings, TimeProvider clock,
         _botsDone = false;
     }
 
-    private static (Phase, int, string?) Stage(Game game) => (game.Phase, game.Round, game.SpeakerId);
+    private static (Phase, int, string?) Stage(Game game) => (game.Phase, game.Round, game.Turn);
 
     private static string NewToken() => Guid.NewGuid().ToString("N");
 

@@ -4,7 +4,7 @@ import { h, button, logo, showToast } from "./ui.js";
 
 const verbs = { Kill: "kills", Check: "checks", Heal: "heals", Block: "visits" };
 const outcomes = {
-  Killed: "killed", SavedByDoctor: "saved by the doctor", Immortal: "immortal, survives", Blocked: "blocked by the courtesan",
+  Killed: "killed", SavedByDoctor: "saved by the doctor", SavedByCourtesan: "saved by the courtesan", Immortal: "immortal, survives", Blocked: "blocked by the courtesan",
   Overruled: "not the mafia's choice", IsMafia: "mafia", NotMafia: "not mafia", Done: "",
 };
 
@@ -40,13 +40,13 @@ function lobby(state, send) {
 }
 
 function gamePanel(state, game, name, send) {
-  const next = text => button(text, "primary small", () => send("Next", game.phase, game.speakerId));
+  const next = text => button(text, "primary small", () => send("Next", game.phase, game.speakerId ?? game.awakeRole));
   const names = ids => ids.map(name).join(", ");
   const waiting = game.waitingFor.length > 0 && `Waiting for ${names(game.waitingFor)}`;
 
   const steps = {
     RoleReveal: () => ["Roles", "Players are opening their cards", next("Start the night")],
-    Night: () => [`Night ${game.round}`, waiting, next("End the night")],
+    Night: () => nightSteps(game, name, next),
     Morning: () => [`Morning ${game.round}`, game.killedLastNight.length ? `Killed: ${names(game.killedLastNight)}` : "No one died last night", next("Start the day")],
     Discussion: () => [`Day ${game.round}`, h("span", { className: "speaker" }, name(game.speakerId)),
       h("div", { className: "time", id: "countdown" }),
@@ -63,12 +63,31 @@ function gamePanel(state, game, name, send) {
     h("section", { className: "control" }, h("h1", {}, title), note && h("p", { className: "note" }, note), ...controls),
     h("ul", { className: "results" }, game.players.map(player => {
       const seat = state.seats.find(item => item.id === player.id);
-      return h("li", { className: `${player.isAlive ? "" : "dead"} ${player.id === game.speakerId ? "speaking" : ""}` },
+      return h("li", { className: `${player.isAlive ? "" : "dead"} ${isActive(game, player) ? "speaking" : ""}` },
         h("span", {}, seat.name, !seat.isOnline && h("small", {}, " offline"), h("small", { className: "now" }, activity(game, player.id, name))),
         h("span", {}, roles[player.role].name));
     })),
     history(game, name),
   ];
+}
+
+const isActive = (game, player) => player.id === game.speakerId || (player.isAlive && game.awakeRole !== null
+  && (player.role === game.awakeRole || (game.awakeRole === "Mafia" && player.role === "Godfather")));
+
+const callNames = { Mafia: "Mafia", Sheriff: "Sheriff", Courtesan: "Courtesan", Doctor: "Doctor", SerialKiller: "Serial killer" };
+
+/** The host's script for the night: whom to wake up now and who is next. */
+function nightSteps(game, name, next) {
+  const role = game.awakeRole;
+  const awake = game.players.filter(player => player.isAlive && (player.role === role || (role === "Mafia" && player.role === "Godfather")));
+  const following = game.wakeOrder[game.wakeOrder.indexOf(role) + 1];
+  const note = awake.length === 0 ? "This role is out of the game. Call it anyway and wait a little, so that nobody finds out"
+    : game.waitingFor.length > 0 ? `Waiting for ${game.waitingFor.map(name).join(", ")}`
+    : `Done. Say: "${callNames[role]}, fall asleep"`;
+  return [`Night ${game.round}`,
+    h("span", { className: "speaker" }, `"${callNames[role]}, wake up"`),
+    h("p", { className: "note" }, note),
+    next(following ? `Next: ${callNames[following]}` : "End the night")];
 }
 
 /** What the player has chosen in the current night or vote. */

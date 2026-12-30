@@ -175,7 +175,8 @@ function nightScreen() {
   const game = state.game;
   const role = me().role;
   const asleep = !me().isAlive || game.myActions.length === 0;
-  if (asleep) return phaseScreen("Night", message(me().isAlive ? "Night falls, the city falls asleep" : "You're dead. You can watch the game unfold."));
+  if (asleep) return phaseScreen("Night", message(me().isAlive ? "Night falls, the city falls asleep" : "You're dead. You can watch the game unfold."),
+    me().isAlive && h("p", { className: "note", style: "margin-top:40px" }, "Close your eyes until the host calls you"));
 
   const team = game.players.filter(player => player.id !== state.you && (player.role === "Mafia" || player.role === "Godfather"));
   if (game.round === 1 && team.length > 0 && !local.metTeam) {
@@ -188,9 +189,15 @@ function nightScreen() {
   if (local.error) return phaseScreen("Night", message(local.error),
     h("div", { className: "stack" }, button("Back", "primary small", () => set({ error: null, target: null }))));
 
+  const earlierChecks = game.checks.filter(item => item.round !== game.round);
+  const check = game.checks.find(item => item.round === game.round);
+  if (check) return phaseScreen("Night", message(`${nameOf(check.targetId)} is`),
+    h("div", { className: "stack" }, h("div", { className: "big" }, check.isMafia ? "Mafia" : "Not mafia"),
+      h("p", { className: "note" }, "Remember it and close your eyes")), notebook(earlierChecks));
+
   if (game.hasActed && !local.changing) {
     const choices = Object.entries(game.mafiaChoices).filter(([id]) => id !== state.you);
-    return phaseScreen("Night", message("Your choice is made. Wait for the morning."),
+    return phaseScreen("Night", message("Your choice is made. Close your eyes."),
       h("div", { className: "stack" }, teamChoices(choices),
         team.length > 0 && button("Change", "pill", () => set({ changing: true, target: null }))));
   }
@@ -209,7 +216,7 @@ function nightScreen() {
   if (role === "Sheriff" && !local.kind) return phaseScreen("Night", message(nightTexts.Sheriff),
     h("div", { className: "stack" },
       button("Check the role", "pill", () => set({ kind: "Check" })),
-      button("Kill", "pill", () => set({ kind: "Kill" }))));
+      button("Kill", "pill", () => set({ kind: "Kill" }))), notebook(earlierChecks));
 
   const targets = game.players.filter(player => player.isAlive && !team.includes(player) && (player.id !== state.you || role === "Doctor"));
   const text = local.kind ? `Choose player you want to ${local.kind.toLowerCase()}` : nightTexts[role];
@@ -229,9 +236,9 @@ function killedNames() {
 }
 
 function morningScreen() {
-  const check = state.game.checks.find(item => item.round === state.game.round);
   return phaseScreen("Night", ...killedNames(),
-    check && h("p", { className: "note push" }, `Your check: ${nameOf(check.targetId)} is ${check.isMafia ? "mafia" : "not mafia"}`));
+    state.game.alibiId && !state.game.killedLastNight.includes(state.game.alibiId) &&
+      h("p", { className: "note", style: "margin-top:40px" }, `${nameOf(state.game.alibiId)} has an alibi today`));
 }
 
 function discussionScreen() {
@@ -239,14 +246,14 @@ function discussionScreen() {
   const time = h("div", { className: "time", id: "countdown" });
   const waiting = !state.timerRunning;
   if (speaker === state.you) return phaseScreen("Day", message(waiting ? "You are next. Wait for the host to start your minute." : "It is your 1 minute! Speak!"),
-    h("div", { className: "stack" }, time, !waiting && button("Finish", "primary small", () => send("EndSpeech"))), notebook());
+    h("div", { className: "stack" }, time, !waiting && button("Finish", "primary small", () => send("EndSpeech"))));
   return phaseScreen("Day", message("Listen to other players. They have 1 minute to speak."),
-    h("div", { className: "stack" }, h("div", { className: "big" }, nameOf(speaker)), time), notebook());
+    h("div", { className: "stack" }, h("div", { className: "big" }, nameOf(speaker)), time));
 }
 
-/** The sheriff's previous results, so that nobody has to remember them. */
-const notebook = () => state.game.checks.length > 0 && h("p", { className: "note push" },
-  state.game.checks.map(item => h("span", { style: "display:block" }, `${nameOf(item.targetId)}: ${item.isMafia ? "mafia" : "not mafia"}`)));
+/** The sheriff's earlier results. Shown only at night, while the neighbours have their eyes closed. */
+const notebook = checks => checks.length > 0 && h("p", { className: "note push" },
+  checks.map(item => h("span", { style: "display:block" }, `${nameOf(item.targetId)}: ${item.isMafia ? "mafia" : "not mafia"}`)));
 
 function votingScreen() {
   if (!me().isAlive) return phaseScreen("Day", message("You're dead. You can watch the game unfold."));

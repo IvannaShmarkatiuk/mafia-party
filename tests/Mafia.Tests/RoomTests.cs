@@ -27,7 +27,7 @@ public class RoomTests
 
     private static HostView Host(Room room) => View(room, "host").Host!;
 
-    private static void Next(Room room) => room.Next(Host(room).Phase, Host(room).SpeakerId);
+    private static void Next(Room room) => room.Next(Host(room).Phase, Host(room).SpeakerId ?? Host(room).AwakeRole?.ToString());
 
     private Room Started()
     {

@@ -50,7 +50,7 @@ public sealed record GameView(
     string? AlibiId,
     IReadOnlyDictionary<string, string> MafiaChoices);
 
-public enum Outcome { Killed, SavedByDoctor, Immortal, Blocked, Overruled, IsMafia, NotMafia, Done }
+public enum Outcome { Killed, SavedByDoctor, SavedByCourtesan, Immortal, Blocked, Overruled, IsMafia, NotMafia, Done }
 
 /// <summary>What really happened with one night action. Only the host sees these.</summary>
 public sealed record NightEvent(int Round, string ActorId, ActionKind Kind, string TargetId, Outcome Outcome);
@@ -64,6 +64,8 @@ public sealed record HostView(
     Winner Winner,
     IReadOnlyList<PlayerView> Players,
     string? SpeakerId,
+    Role? AwakeRole,
+    IReadOnlyList<Role> WakeOrder,
     IReadOnlyList<string> KilledLastNight,
     string? VotedOut,
     IReadOnlyDictionary<string, NightAction> NightActions,
