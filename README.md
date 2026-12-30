@@ -44,6 +44,10 @@ Open http://localhost:5080, create a room and add bots. Phones on the same Wi-Fi
 - **Commands do not collide.** Taps from many phones and the timer arrive on different threads, so each room handles them one at a time.
 - **No database.** A room lives in memory for one evening and is removed after three hours without activity.
 
+## Why being able to have bots?
+
+So that the user can see how the program works and get familiar with its operation before starting an actual game with friends.
+
 ## Design and AI
 
 I designed the whole mobile version myself in Figma. I generated the character art with several AI models and mostly chose the Gemini Pro versions. Claude analysed my Figma design and generated the main architecture and code, which I then edited(see it in commits).
